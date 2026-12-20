@@ -680,14 +680,16 @@
             clearcoatRoughness: 0.07,
             reflectivity: 0.9,
           });
-          // Make engraved grooves matte (zero clearcoat glare) while outer heart stays mirror-glossy!
+          // Make engraved grooves matte (zero clearcoat glare) while outer heart stays mirror-glossy
+          // Uses max RGB channel so multi-color hearts (like green/white/red Tricolore) stay glossy everywhere!
           mat.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader
               .replace(
                 '#include <color_fragment>',
                 `#include <color_fragment>
                  #ifdef USE_COLOR
-                   float engOuterMask = smoothstep(0.42, 0.85, vColor.r);
+                   float engMaxCh = max(vColor.r, max(vColor.g, vColor.b));
+                   float engOuterMask = smoothstep(0.18, 0.42, engMaxCh);
                    diffuseColor.rgb *= mix(0.48, 1.0, engOuterMask);
                  #endif`
               )
@@ -695,7 +697,8 @@
                 '#include <roughnessmap_fragment>',
                 `#include <roughnessmap_fragment>
                  #ifdef USE_COLOR
-                   roughnessFactor = mix(0.90, roughnessFactor, smoothstep(0.42, 0.85, vColor.r));
+                   float rMaxCh = max(vColor.r, max(vColor.g, vColor.b));
+                   roughnessFactor = mix(0.90, roughnessFactor, smoothstep(0.18, 0.42, rMaxCh));
                  #endif`
               )
               .replace(
@@ -703,7 +706,8 @@
                 `#include <lights_physical_fragment>
                  #ifdef USE_COLOR
                    #ifdef USE_CLEARCOAT
-                     material.clearcoat *= smoothstep(0.42, 0.85, vColor.r);
+                     float cMaxCh = max(vColor.r, max(vColor.g, vColor.b));
+                     material.clearcoat *= smoothstep(0.18, 0.42, cMaxCh);
                    #endif
                  #endif`
               );
@@ -823,7 +827,7 @@
         hearts.forEach((h, idx) => {
           const chip = document.createElement('button');
           chip.className = 'month-chip' + (idx === activeIdx ? ' active' : '');
-          chip.innerHTML = `<span class="chip-dot" style="background:${h.color || '#d91616'}"></span><span>Month ${h.month}</span>`;
+          chip.innerHTML = `<span class="chip-dot" style="background:${h.chipColor || h.color || '#d91616'}"></span><span>Month ${h.month}</span>`;
           chip.addEventListener('click', () => selectHeart(idx));
           timeline.appendChild(chip);
         });

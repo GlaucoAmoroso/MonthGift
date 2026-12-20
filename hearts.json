@@ -30,6 +30,21 @@
       "metalness": 0.06,
       "roughness": 0.18,
       "clearcoat": 1.0
+    },
+    {
+      "month": 3,
+      "date": "2026-12-22",
+      "dateDisplay": "22.12.2026",
+      "title": "3 Months Anniversary",
+      "backNote": "55°43'12.2\"N 21°07'21.2\"E ♥",
+      "message": "Off to Italy together 🇮🇹 Flip it around to find where our very first kiss happened ♥",
+      "model": "models/month-03.glb",
+      "preview": "previews/month-03.png",
+      "color": "#ffffff",
+      "chipColor": "linear-gradient(90deg, #009246 0%, #f6f7f2 50%, #ce2b37 100%)",
+      "metalness": 0.05,
+      "roughness": 0.18,
+      "clearcoat": 1.0
     }
   ]
 }
