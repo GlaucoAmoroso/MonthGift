@@ -4,27 +4,33 @@
 // Toccando il widget si apre l'app 3D interattiva!
 // ============================================================
 
-// 1) INCOLLA QUI L'URL DOVE HAI PUBBLICATO LA CARTELLA "app"
-//    (esempio Netlify Drop: "https://cuore-glauco-yuliia.netlify.app")
+// 1) URL dove è pubblicata l'app 3D
 const BASE_URL = "https://glaucoamoroso.github.io/MonthGift";
 
-// Cache locale su iPhone (funziona anche offline)
-const fm = FileManager.local();
-const cacheDir = fm.joinPath(fm.documentsDirectory(), "cuore-glauco-yuliia-cache");
-if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir);
-const jsonCachePath = fm.joinPath(cacheDir, "hearts.json");
+// Cache locale sicura (protetta da try/catch per evitare errori iCloud/FileManager su iOS)
+let fm = null, cacheDir = null, jsonCachePath = null;
+try {
+  fm = FileManager.local();
+  cacheDir = fm.joinPath(fm.documentsDirectory(), "cuore-glauco-yuliia-cache");
+  if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir);
+  jsonCachePath = fm.joinPath(cacheDir, "hearts.json");
+} catch (e) {
+  fm = null;
+}
 
 async function loadData() {
   try {
     const req = new Request(`${BASE_URL}/hearts.json?v=${Date.now()}`);
     req.timeoutInterval = 8;
     const data = await req.loadJSON();
-    fm.writeString(jsonCachePath, JSON.stringify(data));
+    try { if (fm && jsonCachePath) fm.writeString(jsonCachePath, JSON.stringify(data)); } catch (_) {}
     return data;
   } catch (e) {
-    if (fm.fileExists(jsonCachePath)) {
-      return JSON.parse(fm.readString(jsonCachePath));
-    }
+    try {
+      if (fm && jsonCachePath && fm.fileExists(jsonCachePath)) {
+        return JSON.parse(fm.readString(jsonCachePath));
+      }
+    } catch (_) {}
     return {
       couple: "Glauco & Yuliia",
       startDate: "2026-09-22",
@@ -36,15 +42,17 @@ async function loadData() {
 
 async function loadHeartImage(relPath) {
   const safeName = relPath.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const imgCachePath = fm.joinPath(cacheDir, safeName);
+  const imgCachePath = (fm && cacheDir) ? fm.joinPath(cacheDir, safeName) : null;
   try {
     const req = new Request(`${BASE_URL}/${relPath}?v=${Date.now()}`);
     req.timeoutInterval = 10;
     const img = await req.loadImage();
-    fm.writeImage(imgCachePath, img);
+    try { if (fm && imgCachePath) fm.writeImage(imgCachePath, img); } catch (_) {}
     return img;
   } catch (e) {
-    if (fm.fileExists(imgCachePath)) return fm.readImage(imgCachePath);
+    try {
+      if (fm && imgCachePath && fm.fileExists(imgCachePath)) return fm.readImage(imgCachePath);
+    } catch (_) {}
     return null;
   }
 }
@@ -69,7 +77,9 @@ function computeStats(startDateStr, annivDay) {
 }
 
 const data = await loadData();
-const latest = data.hearts[data.hearts.length - 1];
+const nowDate = new Date();
+const unlockedHearts = (data.hearts || []).filter(h => !h.date || nowDate >= new Date(`${h.date}T00:00:00`));
+const latest = unlockedHearts[unlockedHearts.length - 1] || data.hearts[0];
 const heartImg = latest?.preview ? await loadHeartImage(latest.preview) : null;
 const stats = computeStats(data.startDate, data.anniversaryDay || 22);
 const monthsText = stats.months === 1 ? "1 month" : `${stats.months} months`;
@@ -145,7 +155,7 @@ if (family === "small") {
 
   col.addSpacer(3);
 
-  const daysTxt = col.addText(`${stats.days} days · ${data.hearts.length} ${data.hearts.length === 1 ? "heart" : "hearts"}`);
+  const daysTxt = col.addText(`${stats.days} days · ${unlockedHearts.length} ${unlockedHearts.length === 1 ? "heart" : "hearts"}`);
   daysTxt.font = Font.mediumSystemFont(12);
   daysTxt.textColor = new Color("#ffb3c6", 0.85);
 
