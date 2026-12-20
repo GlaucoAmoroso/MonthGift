@@ -796,8 +796,13 @@
       const collectionBtn = document.getElementById('collectionBtn');
       const closeShowcase = document.getElementById('closeShowcase');
 
-      const hearts = data.hearts || [];
-      let activeIdx = hearts.length - 1;
+      const allHearts = data.hearts || [];
+      const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+      const nowTime = new Date();
+      const hearts = isPreview
+        ? allHearts
+        : allHearts.filter(h => !h.date || nowTime >= new Date(h.date + 'T00:00:00'));
+      let activeIdx = Math.max(0, hearts.length - 1);
 
       const countWord = hearts.length === 1 ? '1 heart' : `${hearts.length} hearts`;
       collectionBtn.textContent = `✦ Collection (${hearts.length})`;

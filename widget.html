@@ -83,51 +83,66 @@
   </style>
 </head>
 <body>
-  <a class="widget-link" href="./index.html" target="_top">
-    <img class="heart-img" id="heartImg" src="previews/month-02.png" alt="3D Heart" />
+  <a class="widget-link" href="https://glaucoamoroso.github.io/MonthGift/" target="_top">
+    <img class="heart-img" id="heartImg" src="https://glaucoamoroso.github.io/MonthGift/previews/month-02.png" alt="3D Heart" />
     <div class="info">
       <div class="couple" id="couple">Glauco &amp; Yuliia</div>
       <div class="months" id="months">2 months together ♥</div>
-      <div class="days" id="days">62 days · 1 heart</div>
+      <div class="days" id="days">62 days · 2 hearts</div>
       <div class="hint" id="hint">Tap to view in 3D ↻</div>
     </div>
   </a>
 
   <script>
-    async function boot() {
-      try {
-        const res = await fetch('hearts.json?v=' + Date.now());
-        const data = await res.json();
-        const latest = data.hearts[data.hearts.length - 1];
-        if (latest?.preview) document.getElementById('heartImg').src = latest.preview + '?v=' + Date.now();
-        document.getElementById('couple').textContent = data.couple;
+    (function () {
+      var BASE_URL = 'https://glaucoamoroso.github.io/MonthGift';
 
-        const start = new Date(data.startDate + 'T00:00:00');
-        const now = new Date();
-        const annivDay = data.anniversaryDay || 22;
-        const days = Math.max(0, Math.floor((now - start) / 86400000));
-        let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+      function render(data) {
+        var now = new Date();
+        var allHearts = data.hearts || [];
+        var hearts = allHearts.filter(function (h) {
+          return !h.date || now >= new Date(h.date + 'T00:00:00');
+        });
+        var latest = hearts[hearts.length - 1];
+        if (latest && latest.preview) {
+          document.getElementById('heartImg').src = BASE_URL + '/' + latest.preview + '?v=' + Date.now();
+        }
+        document.getElementById('couple').textContent = data.couple || 'Glauco & Yuliia';
+
+        var start = new Date((data.startDate || '2026-09-22') + 'T00:00:00');
+        var annivDay = data.anniversaryDay || 22;
+        var days = Math.max(0, Math.floor((now - start) / 86400000));
+        var months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
         if (now.getDate() < annivDay) months -= 1;
         months = Math.max(0, months);
 
-        let nextY = now.getFullYear();
-        let nextM = now.getMonth();
+        var nextY = now.getFullYear();
+        var nextM = now.getMonth();
         if (now.getDate() >= annivDay) {
           nextM += 1;
           if (nextM > 11) { nextM = 0; nextY += 1; }
         }
-        const daysUntilNext = Math.max(0, Math.ceil((new Date(nextY, nextM, annivDay) - now) / 86400000));
+        var daysUntilNext = Math.max(0, Math.ceil((new Date(nextY, nextM, annivDay) - now) / 86400000));
 
-        const monthsText = months === 1 ? '1 month' : `${months} months`;
-        const heartsText = data.hearts.length === 1 ? '1 heart' : `${data.hearts.length} hearts`;
-        document.getElementById('months').textContent = `${monthsText} together ♥`;
-        document.getElementById('days').textContent = `${days} days · ${heartsText}`;
-        document.getElementById('hint').textContent = `Next heart in ${daysUntilNext}d · 3D ↻`;
-      } catch (e) {
-        console.error(e);
+        var monthsText = months === 1 ? '1 month' : (months + ' months');
+        var heartsText = hearts.length === 1 ? '1 heart' : (hearts.length + ' hearts');
+        document.getElementById('months').textContent = monthsText + ' together ♥';
+        document.getElementById('days').textContent = days + ' days · ' + heartsText;
+        document.getElementById('hint').textContent = 'Next heart in ' + daysUntilNext + 'd · 3D ↻';
       }
-    }
-    boot();
+
+      // Use XMLHttpRequest instead of fetch() to avoid "Illegal invocation" in sandboxed iOS WebViews
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', BASE_URL + '/hearts.json?v=' + Date.now(), true);
+        xhr.onload = function () {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try { render(JSON.parse(xhr.responseText)); } catch (_) {}
+          }
+        };
+        xhr.send();
+      } catch (_) {}
+    })();
   </script>
 </body>
 </html>
